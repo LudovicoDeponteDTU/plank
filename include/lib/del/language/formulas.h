@@ -182,6 +182,7 @@ namespace plank::del {
         [[nodiscard]] unsigned long get_size() const { return m_size; }
         [[nodiscard]] static bool is_propositional() { return true; }
 
+        // returns the id of that atom in the language, not in the storage!
         [[nodiscard]] const atom &get_atom() const { return m_atom; }
 
         bool operator==(const atom_formula &rhs) const { return m_atom == rhs.m_atom; }
@@ -605,6 +606,17 @@ namespace plank::del {
         [[nodiscard]] static bool covers(const formula_deque &fs1, const formula_deque &fs2);
 
         [[nodiscard]] static agent_set get_mod_index(const formula_ptr &f);
+
+        // TODO: ChatGPT suggests using inline instead of static, as inline has external linkage, so each .cpp file calling this header gets the same copy of this function, with static, each .cpp file gets its own version of the function
+        // TODO: discuss how to do this check and how to get the agents from the modal formulas
+        [[nodiscard]] bool is_propositional(const formula& f) {
+            return std::visit(
+                [](const auto& formula) {
+                    return formula.is_propositional();
+                },
+                f
+            );
+        }
 
     private:
         [[nodiscard]] static agent_set get_mod_index(const true_formula &f);
