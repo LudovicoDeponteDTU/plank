@@ -44,8 +44,8 @@ namespace plank::del {
         imply_formula,
         box_formula,
         diamond_formula,
-        kw_box_formula,
-        kw_diamond_formula,
+        // kw_box_formula,
+        // kw_diamond_formula,
         c_box_formula,
         c_diamond_formula
     };
@@ -59,8 +59,8 @@ namespace plank::del {
     class imply_formula;
     class box_formula;
     class diamond_formula;
-    class kw_box_formula;
-    class kw_diamond_formula;
+    // class kw_box_formula;
+    // class kw_diamond_formula;
     class c_box_formula;
     class c_diamond_formula;
 
@@ -73,15 +73,15 @@ namespace plank::del {
     using imply_formula_ptr      = std::shared_ptr<imply_formula>;
     using box_formula_ptr        = std::shared_ptr<box_formula>;
     using diamond_formula_ptr    = std::shared_ptr<diamond_formula>;
-    using kw_box_formula_ptr     = std::shared_ptr<kw_box_formula>;
-    using kw_diamond_formula_ptr = std::shared_ptr<kw_diamond_formula>;
+    // using kw_box_formula_ptr     = std::shared_ptr<kw_box_formula>;
+    // using kw_diamond_formula_ptr = std::shared_ptr<kw_diamond_formula>;
     using c_box_formula_ptr      = std::shared_ptr<c_box_formula>;
     using c_diamond_formula_ptr  = std::shared_ptr<c_diamond_formula>;
 
     using formula                = std::variant<true_formula, false_formula, atom_formula, not_formula,
                                                 and_formula, or_formula, imply_formula, box_formula,
-                                                diamond_formula, kw_box_formula, kw_diamond_formula,
-                                                c_box_formula, c_diamond_formula>;
+                                                diamond_formula, c_box_formula, c_diamond_formula>;
+                                                // kw_box_formula, kw_diamond_formula,
 
     using formula_ptr            = std::shared_ptr<formula>;
     using formula_deque          = std::deque<formula_ptr>;
@@ -431,87 +431,87 @@ namespace plank::del {
         formula_id m_f_id;
     };
 
-    class kw_box_formula {
-    public:
-        kw_box_formula(agent_set ags, formula_id f_id, const formula_storage_ptr &storage);
-
-        kw_box_formula(const kw_box_formula&) = default;
-        kw_box_formula& operator=(const kw_box_formula&) = default;
-
-        kw_box_formula(kw_box_formula&&) = default;
-        kw_box_formula& operator=(kw_box_formula&&) = default;
-
-        [[nodiscard]] formula_type get_type() const { return m_type; }
-        [[nodiscard]] unsigned long get_modal_depth() const { return m_modal_depth; }
-        [[nodiscard]] unsigned long get_size() const { return m_size; }
-        [[nodiscard]] static bool is_propositional() { return false; }
-
-        [[nodiscard]] const formula_ptr &get_formula() const { return m_f; }
-        [[nodiscard]] formula_id get_formula_id() const { return m_f_id; }
-        [[nodiscard]] const agent_set &get_mod_index() const { return m_ags; }
-
-        bool operator==(const kw_box_formula &rhs) const { return m_ags == rhs.m_ags and m_f_id == rhs.m_f_id; }
-        bool operator!=(const kw_box_formula &rhs) const { return not (*this == rhs); }
-
-        friend bool operator<(const kw_box_formula &lhs, const kw_box_formula &rhs) {
-            if (lhs.m_ags < rhs.m_ags) return true;
-            if (rhs.m_ags < lhs.m_ags) return false;
-
-            return lhs.m_f_id < rhs.m_f_id;
-        }
-
-        friend bool operator<=(const kw_box_formula &lhs, const kw_box_formula &rhs) { return !(rhs < lhs); }
-        friend bool operator> (const kw_box_formula &lhs, const kw_box_formula &rhs) { return rhs < lhs; }
-        friend bool operator>=(const kw_box_formula &lhs, const kw_box_formula &rhs) { return !(lhs < rhs); }
-
-    private:
-        formula_type m_type;
-        unsigned long m_modal_depth, m_size;
-        agent_set m_ags;
-        formula_ptr m_f;
-        formula_id m_f_id;
-    };
-
-    class kw_diamond_formula {
-    public:
-        kw_diamond_formula(agent_set ags, formula_id f_id, const formula_storage_ptr &storage);
-
-        kw_diamond_formula(const kw_diamond_formula&) = default;
-        kw_diamond_formula& operator=(const kw_diamond_formula&) = default;
-
-        kw_diamond_formula(kw_diamond_formula&&) = default;
-        kw_diamond_formula& operator=(kw_diamond_formula&&) = default;
-
-        [[nodiscard]] formula_type get_type() const { return m_type; }
-        [[nodiscard]] unsigned long get_modal_depth() const { return m_modal_depth; }
-        [[nodiscard]] unsigned long get_size() const { return m_size; }
-        [[nodiscard]] static bool is_propositional() { return false; }
-
-        [[nodiscard]] const formula_ptr &get_formula() const { return m_f; }
-        [[nodiscard]] formula_id get_formula_id() const { return m_f_id; }
-        [[nodiscard]] const agent_set &get_mod_index() const { return m_ags; }
-
-        bool operator==(const kw_diamond_formula &rhs) const { return m_ags == rhs.m_ags and m_f_id == rhs.m_f_id; }
-        bool operator!=(const kw_diamond_formula &rhs) const { return not (*this == rhs); }
-
-        friend bool operator<(const kw_diamond_formula &lhs, const kw_diamond_formula &rhs) {
-            if (lhs.m_ags < rhs.m_ags) return true;
-            if (rhs.m_ags < lhs.m_ags) return false;
-
-            return lhs.m_f_id < rhs.m_f_id;
-        }
-
-        friend bool operator<=(const kw_diamond_formula &lhs, const kw_diamond_formula &rhs) { return !(rhs < lhs); }
-        friend bool operator> (const kw_diamond_formula &lhs, const kw_diamond_formula &rhs) { return rhs < lhs; }
-        friend bool operator>=(const kw_diamond_formula &lhs, const kw_diamond_formula &rhs) { return !(lhs < rhs); }
-
-    private:
-        formula_type m_type;
-        unsigned long m_modal_depth, m_size;
-        agent_set m_ags;
-        formula_ptr m_f;
-        formula_id m_f_id;
-    };
+    // class kw_box_formula {
+    // public:
+    //     kw_box_formula(agent_set ags, formula_id f_id, const formula_storage_ptr &storage);
+    //
+    //     kw_box_formula(const kw_box_formula&) = default;
+    //     kw_box_formula& operator=(const kw_box_formula&) = default;
+    //
+    //     kw_box_formula(kw_box_formula&&) = default;
+    //     kw_box_formula& operator=(kw_box_formula&&) = default;
+    //
+    //     [[nodiscard]] formula_type get_type() const { return m_type; }
+    //     [[nodiscard]] unsigned long get_modal_depth() const { return m_modal_depth; }
+    //     [[nodiscard]] unsigned long get_size() const { return m_size; }
+    //     [[nodiscard]] static bool is_propositional() { return false; }
+    //
+    //     [[nodiscard]] const formula_ptr &get_formula() const { return m_f; }
+    //     [[nodiscard]] formula_id get_formula_id() const { return m_f_id; }
+    //     [[nodiscard]] const agent_set &get_mod_index() const { return m_ags; }
+    //
+    //     bool operator==(const kw_box_formula &rhs) const { return m_ags == rhs.m_ags and m_f_id == rhs.m_f_id; }
+    //     bool operator!=(const kw_box_formula &rhs) const { return not (*this == rhs); }
+    //
+    //     friend bool operator<(const kw_box_formula &lhs, const kw_box_formula &rhs) {
+    //         if (lhs.m_ags < rhs.m_ags) return true;
+    //         if (rhs.m_ags < lhs.m_ags) return false;
+    //
+    //         return lhs.m_f_id < rhs.m_f_id;
+    //     }
+    //
+    //     friend bool operator<=(const kw_box_formula &lhs, const kw_box_formula &rhs) { return !(rhs < lhs); }
+    //     friend bool operator> (const kw_box_formula &lhs, const kw_box_formula &rhs) { return rhs < lhs; }
+    //     friend bool operator>=(const kw_box_formula &lhs, const kw_box_formula &rhs) { return !(lhs < rhs); }
+    //
+    // private:
+    //     formula_type m_type;
+    //     unsigned long m_modal_depth, m_size;
+    //     agent_set m_ags;
+    //     formula_ptr m_f;
+    //     formula_id m_f_id;
+    // };
+    //
+    // class kw_diamond_formula {
+    // public:
+    //     kw_diamond_formula(agent_set ags, formula_id f_id, const formula_storage_ptr &storage);
+    //
+    //     kw_diamond_formula(const kw_diamond_formula&) = default;
+    //     kw_diamond_formula& operator=(const kw_diamond_formula&) = default;
+    //
+    //     kw_diamond_formula(kw_diamond_formula&&) = default;
+    //     kw_diamond_formula& operator=(kw_diamond_formula&&) = default;
+    //
+    //     [[nodiscard]] formula_type get_type() const { return m_type; }
+    //     [[nodiscard]] unsigned long get_modal_depth() const { return m_modal_depth; }
+    //     [[nodiscard]] unsigned long get_size() const { return m_size; }
+    //     [[nodiscard]] static bool is_propositional() { return false; }
+    //
+    //     [[nodiscard]] const formula_ptr &get_formula() const { return m_f; }
+    //     [[nodiscard]] formula_id get_formula_id() const { return m_f_id; }
+    //     [[nodiscard]] const agent_set &get_mod_index() const { return m_ags; }
+    //
+    //     bool operator==(const kw_diamond_formula &rhs) const { return m_ags == rhs.m_ags and m_f_id == rhs.m_f_id; }
+    //     bool operator!=(const kw_diamond_formula &rhs) const { return not (*this == rhs); }
+    //
+    //     friend bool operator<(const kw_diamond_formula &lhs, const kw_diamond_formula &rhs) {
+    //         if (lhs.m_ags < rhs.m_ags) return true;
+    //         if (rhs.m_ags < lhs.m_ags) return false;
+    //
+    //         return lhs.m_f_id < rhs.m_f_id;
+    //     }
+    //
+    //     friend bool operator<=(const kw_diamond_formula &lhs, const kw_diamond_formula &rhs) { return !(rhs < lhs); }
+    //     friend bool operator> (const kw_diamond_formula &lhs, const kw_diamond_formula &rhs) { return rhs < lhs; }
+    //     friend bool operator>=(const kw_diamond_formula &lhs, const kw_diamond_formula &rhs) { return !(lhs < rhs); }
+    //
+    // private:
+    //     formula_type m_type;
+    //     unsigned long m_modal_depth, m_size;
+    //     agent_set m_ags;
+    //     formula_ptr m_f;
+    //     formula_id m_f_id;
+    // };
 
     class c_box_formula {
     public:
@@ -598,14 +598,21 @@ namespace plank::del {
     class formulas_utils {
     public:
         [[nodiscard]] static unsigned long get_modal_depth(const formula_ptr &f);
+        [[nodiscard]] static bool is_propositional(const formula_ptr &f);
+
         [[nodiscard]] static unsigned long get_size(const formula_ptr &f);
         [[nodiscard]] static formula_type get_type(const formula_ptr &f);
+
+        [[nodiscard]] static bool is_propositional_formula_type(const formula_ptr &f);
+        [[nodiscard]] static bool is_modal_formula_type(const formula_ptr &f);
 
         [[nodiscard]] static bool are_equal(const formula_ptr &f1, const formula_ptr &f2);
         [[nodiscard]] static bool are_equal(const formula_deque &fs1, const formula_deque &fs2);
         [[nodiscard]] static bool covers(const formula_deque &fs1, const formula_deque &fs2);
 
         [[nodiscard]] static agent_set get_mod_index(const formula_ptr &f);
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const formula_ptr &f);
+
 
         // TODO: ChatGPT suggests using inline instead of static, as inline has external linkage, so each .cpp file calling this header gets the same copy of this function, with static, each .cpp file gets its own version of the function
         // TODO: discuss how to do this check and how to get the agents from the modal formulas
@@ -628,10 +635,24 @@ namespace plank::del {
         [[nodiscard]] static agent_set get_mod_index(const imply_formula &f);
         [[nodiscard]] static agent_set get_mod_index(const box_formula &f);
         [[nodiscard]] static agent_set get_mod_index(const diamond_formula &f);
-        [[nodiscard]] static agent_set get_mod_index(const kw_box_formula &f);
-        [[nodiscard]] static agent_set get_mod_index(const kw_diamond_formula &f);
+        // [[nodiscard]] static agent_set get_mod_index(const kw_box_formula &f);
+        // [[nodiscard]] static agent_set get_mod_index(const kw_diamond_formula &f);
         [[nodiscard]] static agent_set get_mod_index(const c_box_formula &f);
         [[nodiscard]] static agent_set get_mod_index(const c_diamond_formula &f);
+
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const true_formula &f);
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const false_formula &f);
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const atom_formula &f);
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const not_formula &f);
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const and_formula &f);
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const or_formula &f);
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const imply_formula &f);
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const box_formula &f);
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const diamond_formula &f);
+        // [[nodiscard]] static formula_id_deque get_sub_formulas(const kw_box_formula &f);
+        // [[nodiscard]] static formula_id_deque get_sub_formulas(const kw_diamond_formula &f);
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const c_box_formula &f);
+        [[nodiscard]] static formula_id_deque get_sub_formulas(const c_diamond_formula &f);
     };
 }
 

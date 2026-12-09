@@ -123,25 +123,25 @@ diamond_formula::diamond_formula(agent_set ags, const formula_id f_id, const for
     m_size = 1 + formulas_utils::get_size(m_f);
 }
 
-kw_box_formula::kw_box_formula(agent_set ags, const formula_id f_id, const formula_storage_ptr &storage) :
-        m_ags{std::move(ags)},
-        m_f_id{f_id} {
-    m_f = storage->get(m_f_id);
-
-    m_type = formula_type::kw_box_formula;
-    m_modal_depth = 1 + formulas_utils::get_modal_depth(m_f);
-    m_size = 1 + formulas_utils::get_size(m_f);
-}
-
-kw_diamond_formula::kw_diamond_formula(agent_set ags, const formula_id f_id, const formula_storage_ptr &storage) :
-        m_ags{std::move(ags)},
-        m_f_id{f_id} {
-    m_f = storage->get(m_f_id);
-
-    m_type = formula_type::kw_diamond_formula;
-    m_modal_depth = 1 + formulas_utils::get_modal_depth(m_f);
-    m_size = 1 + formulas_utils::get_size(m_f);
-}
+// kw_box_formula::kw_box_formula(agent_set ags, const formula_id f_id, const formula_storage_ptr &storage) :
+//         m_ags{std::move(ags)},
+//         m_f_id{f_id} {
+//     m_f = storage->get(m_f_id);
+//
+//     m_type = formula_type::kw_box_formula;
+//     m_modal_depth = 1 + formulas_utils::get_modal_depth(m_f);
+//     m_size = 1 + formulas_utils::get_size(m_f);
+// }
+//
+// kw_diamond_formula::kw_diamond_formula(agent_set ags, const formula_id f_id, const formula_storage_ptr &storage) :
+//         m_ags{std::move(ags)},
+//         m_f_id{f_id} {
+//     m_f = storage->get(m_f_id);
+//
+//     m_type = formula_type::kw_diamond_formula;
+//     m_modal_depth = 1 + formulas_utils::get_modal_depth(m_f);
+//     m_size = 1 + formulas_utils::get_size(m_f);
+// }
 
 c_box_formula::c_box_formula(agent_set ags, const formula_id f_id, const formula_storage_ptr &storage) :
         m_ags{std::move(ags)},
@@ -168,12 +168,33 @@ unsigned long formulas_utils::get_modal_depth(const formula_ptr &f) {
     return std::visit([&](auto &&arg) -> unsigned long { return arg.get_modal_depth(); }, *f);
 }
 
+bool formulas_utils::is_propositional(const formula_ptr &f) {
+    return std::visit([&](auto &&arg) -> unsigned long { return arg.is_propositional(); }, *f);
+}
+
 unsigned long formulas_utils::get_size(const formula_ptr &f) {
     return std::visit([&](auto &&arg) -> unsigned long { return arg.get_size(); }, *f);
 }
 
 formula_type formulas_utils::get_type(const formula_ptr &f) {
     return std::visit([&](auto &&arg) -> formula_type { return arg.get_type(); }, *f);
+}
+
+bool formulas_utils::is_propositional_formula_type(const formula_ptr &f) {
+    const formula_type formula_type = get_type(f);
+
+    return
+        formula_type == formula_type::true_formula  or
+        formula_type == formula_type::false_formula or
+        formula_type == formula_type::atom_formula  or
+        formula_type == formula_type::not_formula   or
+        formula_type == formula_type::and_formula   or
+        formula_type == formula_type::or_formula    or
+        formula_type == formula_type::imply_formula;
+}
+
+bool formulas_utils::is_modal_formula_type(const formula_ptr &f) {
+    return not is_propositional_formula_type(f);
 }
 
 bool formulas_utils::are_equal(const formula_ptr &f1, const formula_ptr &f2) {
@@ -208,6 +229,13 @@ agent_set formulas_utils::get_mod_index(const formula_ptr &f) {
         return get_mod_index(arg);
     }, *f);
 }
+
+formula_id_deque formulas_utils::get_sub_formulas(const formula_ptr &f) {
+    return std::visit([&](auto &&arg) -> formula_id_deque {
+        return get_sub_formulas(arg);
+    }, *f);
+}
+
 
 agent_set formulas_utils::get_mod_index(const true_formula &f) {
     return agent_set{};
@@ -245,13 +273,13 @@ agent_set formulas_utils::get_mod_index(const diamond_formula &f) {
     return f.get_mod_index();
 }
 
-agent_set formulas_utils::get_mod_index(const kw_box_formula &f) {
-    return f.get_mod_index();
-}
-
-agent_set formulas_utils::get_mod_index(const kw_diamond_formula &f) {
-    return f.get_mod_index();
-}
+// agent_set formulas_utils::get_mod_index(const kw_box_formula &f) {
+//     return f.get_mod_index();
+// }
+//
+// agent_set formulas_utils::get_mod_index(const kw_diamond_formula &f) {
+//     return f.get_mod_index();
+// }
 
 agent_set formulas_utils::get_mod_index(const c_box_formula &f) {
     return f.get_mod_index();
@@ -259,4 +287,57 @@ agent_set formulas_utils::get_mod_index(const c_box_formula &f) {
 
 agent_set formulas_utils::get_mod_index(const c_diamond_formula &f) {
     return f.get_mod_index();
+}
+
+
+formula_id_deque formulas_utils::get_sub_formulas(const true_formula &f) {
+    return formula_id_deque{};
+}
+
+formula_id_deque formulas_utils::get_sub_formulas(const false_formula &f) {
+    return formula_id_deque{};
+}
+
+formula_id_deque formulas_utils::get_sub_formulas(const atom_formula &f) {
+    return formula_id_deque{};
+}
+
+formula_id_deque formulas_utils::get_sub_formulas(const not_formula &f) {
+    return formula_id_deque{f.get_formula_id()};
+}
+
+formula_id_deque formulas_utils::get_sub_formulas(const and_formula &f) {
+    return f.get_formulas_ids();
+}
+
+formula_id_deque formulas_utils::get_sub_formulas(const or_formula &f) {
+    return f.get_formulas_ids();
+}
+
+formula_id_deque formulas_utils::get_sub_formulas(const imply_formula &f) {
+    return formula_id_deque{f.get_first_formula_id(), f.get_second_formula_id()};
+}
+
+formula_id_deque formulas_utils::get_sub_formulas(const box_formula &f) {
+    return formula_id_deque{f.get_formula_id()};
+}
+
+formula_id_deque formulas_utils::get_sub_formulas(const diamond_formula &f) {
+    return formula_id_deque{f.get_formula_id()};
+}
+
+// formula_id_deque formulas_utils::get_sub_formulas(const kw_box_formula &f) {
+//     return formula_id_deque{f.get_formula_id()};
+// }
+//
+// formula_id_deque formulas_utils::get_sub_formulas(const kw_diamond_formula &f) {
+//     return formula_id_deque{f.get_formula_id()};
+// }
+
+formula_id_deque formulas_utils::get_sub_formulas(const c_box_formula &f) {
+    return formula_id_deque{f.get_formula_id()};
+}
+
+formula_id_deque formulas_utils::get_sub_formulas(const c_diamond_formula &f) {
+    return formula_id_deque{f.get_formula_id()};
 }
