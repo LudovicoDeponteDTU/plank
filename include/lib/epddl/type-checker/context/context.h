@@ -34,6 +34,8 @@
 #include "requirements_context.h"
 
 namespace plank::epddl::type_checker {
+    // created at type-checking time, holds information from the .eppdl problem
+    // used to generate combinations
     struct context {
         components_names_context components_names;
         types_context types;

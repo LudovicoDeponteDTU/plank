@@ -53,6 +53,7 @@ namespace plank::utils {
 
         ~storage() = default;
 
+        // TODO: fix this so that (p and q) == (q and p)
         Elem_id emplace(Elem &&elem) {
             if (auto it = m_elements_ids.find(elem); it != m_elements_ids.end())    // If the element is already stored,
                 return it->second;                                                  // then we simply return its id

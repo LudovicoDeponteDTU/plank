@@ -234,6 +234,7 @@ namespace plank::del {
 
     class and_formula {
     public:
+        // TODO: sort the formula_id_deque before creating the formula to make it more robust?
         explicit and_formula(formula_id_deque fs_ids, const formula_storage_ptr &storage);
 
         and_formula(const and_formula&) = default;
@@ -250,6 +251,7 @@ namespace plank::del {
         [[nodiscard]] const formula_deque &get_formulas() const { return m_fs; }
         [[nodiscard]] const formula_id_deque &get_formulas_ids() const { return m_fs_ids; }
 
+        // this assumes that the subformula are sorted by id
         bool operator==(const and_formula &rhs) const {
             return
                 std::includes(m_fs_ids.begin(), m_fs_ids.end(), rhs.m_fs_ids.begin(), rhs.m_fs_ids.end()) and
@@ -612,18 +614,6 @@ namespace plank::del {
 
         [[nodiscard]] static agent_set get_mod_index(const formula_ptr &f);
         [[nodiscard]] static formula_id_deque get_sub_formulas(const formula_ptr &f);
-
-
-        // TODO: ChatGPT suggests using inline instead of static, as inline has external linkage, so each .cpp file calling this header gets the same copy of this function, with static, each .cpp file gets its own version of the function
-        // TODO: discuss how to do this check and how to get the agents from the modal formulas
-        [[nodiscard]] bool is_propositional(const formula& f) {
-            return std::visit(
-                [](const auto& formula) {
-                    return formula.is_propositional();
-                },
-                f
-            );
-        }
 
     private:
         [[nodiscard]] static agent_set get_mod_index(const true_formula &f);

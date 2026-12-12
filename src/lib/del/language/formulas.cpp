@@ -230,6 +230,7 @@ agent_set formulas_utils::get_mod_index(const formula_ptr &f) {
     }, *f);
 }
 
+// get the immediate subformulas (not the whole subformula-closure)
 formula_id_deque formulas_utils::get_sub_formulas(const formula_ptr &f) {
     return std::visit([&](auto &&arg) -> formula_id_deque {
         return get_sub_formulas(arg);

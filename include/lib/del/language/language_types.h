@@ -32,6 +32,7 @@ namespace plank::del {
     using atom        = unsigned long;
     using agent       = unsigned long;
 
+    // TODO add small_bit_deque which constructs a deque of long instead of long long as the bit_deque
     using atom_set    = bit_deque;
     using agent_set   = bit_deque;
 
