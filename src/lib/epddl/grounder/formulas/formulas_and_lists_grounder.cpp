@@ -22,6 +22,7 @@
 
 #include "epddl/grounder/formulas/formulas_and_lists_grounder.h"
 #include "epddl/grounder/language_grounder.h"
+#include <algorithm>
 #include <memory>
 #include <variant>
 
