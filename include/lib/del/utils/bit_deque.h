@@ -79,6 +79,14 @@ public:
     [[nodiscard]] bool empty() const { return m_deque.empty(); }
     [[nodiscard]] size_t size() const { return m_deque.size(); }
 
+    void fill() {
+        m_bitset.set();
+        m_deque.clear();
+
+        for (index i = 0; i < m_bitset.size(); ++i)
+            m_deque.push_back(i);
+    }
+
     [[nodiscard]] bool find(const index i) const {
         return m_bitset[i];
     }
