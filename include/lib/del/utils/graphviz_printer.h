@@ -76,8 +76,20 @@ namespace plank::del::printer {
                 for (del::world_id w = 0; w < s->get_worlds_number(); ++w) {
                     boost::dynamic_bitset<> out(s->get_worlds_number());
 
-                    for (del::agent ag = 0; ag < s->get_language()->get_agents_number(); ++ag)
-                        out |= *s->get_agent_possible_worlds(ag, w);
+                    for (del::agent ag = 0; ag < s->get_language()->get_agents_number(); ++ag) {
+                        const auto& accessible = *s->get_agent_possible_worlds(ag, w);
+
+                        if (accessible.size() != out.size()) {
+                            std::cerr << "Invalid relation: agent " << ag
+                                    << ", world " << w
+                                    << ", expected size " << out.size()
+                                    << ", actual size " << accessible.size()
+                                    << '\n';
+                            throw std::runtime_error("Invalid relation bitset size");
+                        }
+
+                        out |= accessible;
+                    }
 
                     ranks[out.to_ulong()].emplace_back(w);
                 }
