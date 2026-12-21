@@ -48,58 +48,19 @@ namespace plank::del::printer {
             graphviz::print_model_helper(a, path, name, file_ext_flag);
         }
 
-    private:
-        template<class model_type>
-        static void print_model_helper(const model_type &m, const fs::path &path, const std::string &name,
-                                       const std::string &file_ext_flag) {
-            static_assert(
-                    std::is_same_v<model_type, del::state_ptr> or
-                    std::is_same_v<model_type, del::action_ptr>);
-
-            if (not fs::exists(path))
-                fs::create_directories(path);
-
-            const std::string img_ext = file_ext_flag.substr(2);
-
-            fs::path dot_file_path = (path / std::string{"." + name + ".dot"}).lexically_normal();
-            fs::path img_file_path = (path / std::string{name + "." + img_ext}).lexically_normal();
-            std::ofstream dot_file = std::ofstream{dot_file_path};
-
-            graphviz::print_dot(dot_file, m);
-
-            std::string escaped_dot_file_path = dot_file_path.string();
-            std::string escaped_img_file_path = img_file_path.string();
-
-            boost::replace_all(escaped_dot_file_path, " ", "\\ ");
-            boost::replace_all(escaped_dot_file_path, "(", "\\(");
-            boost::replace_all(escaped_dot_file_path, ")", "\\)");
-
-            boost::replace_all(escaped_img_file_path, " ", "\\ ");
-            boost::replace_all(escaped_img_file_path, "(", "\\(");
-            boost::replace_all(escaped_img_file_path, ")", "\\)");
-
-            std::string command = "dot -T" + img_ext + " " + escaped_dot_file_path + " > " + escaped_img_file_path;
-            system(command.c_str());
-
-            command = "rm " + escaped_dot_file_path;
-            system(command.c_str());
-
-            dot_file.close();
-        }
-
         static void print_dot(std::ofstream &os, const del::state_ptr &s) {
             using edges_map = std::map<std::pair<del::world_id, del::world_id>, std::vector<del::agent>>;
             const std::string font = std::string{"\"Helvetica,Arial,sans-serif\""};
 
             os << "digraph {" << std::endl
-               << "\tfontname=" << font << ";" << std::endl
-               << "\tnode [fontname=" << font << "];" << std::endl
-               << "\tedge [fontname=" << font << "];" << std::endl
-               << "\tlabeljust=l;" << std::endl
-               << "\trankdir=BT;" << std::endl
-               << "\tranksep=0.5;" << std::endl
-               << "\tnewrank=true;" << std::endl
-               << "\tcompound=true;" << std::endl;
+                << "\tfontname=" << font << ";" << std::endl
+                << "\tnode [fontname=" << font << "];" << std::endl
+                << "\tedge [fontname=" << font << "];" << std::endl
+                << "\tlabeljust=l;" << std::endl
+                << "\trankdir=BT;" << std::endl
+                << "\tranksep=0.5;" << std::endl
+                << "\tnewrank=true;" << std::endl
+                << "\tcompound=true;" << std::endl;
 
             os << std::endl << "\t{ node[shape=doublecircle] ";
 
@@ -138,7 +99,7 @@ namespace plank::del::printer {
             for (del::agent ag = 0; ag < s->get_language()->get_agents_number(); ++ag)
                 for (del::world_id w = 0; w < s->get_worlds_number(); ++w)
                     for (const del::world_id v: s->get_agent_possible_worlds(ag, w))
-//            for (del::world_id v = 0; v < state.get_worlds_number(); ++v)
+                        //            for (del::world_id v = 0; v < state.get_worlds_number(); ++v)
                         if (edges.find({w, v}) == edges.end())      // state.has_edge(ag, w, v) and
                             edges[{w, v}] = {ag};
                         else
@@ -160,7 +121,7 @@ namespace plank::del::printer {
                     std::vector<del::agent> ags2 = it->second;
                     auto size = std::max(ags.size(), ags2.size());
                     std::vector<del::agent> ags_intersection = std::vector<del::agent>(
-                            size), ags_difference = std::vector<del::agent>(size);
+                                                size), ags_difference = std::vector<del::agent>(size);
 
                     std::sort(ags.begin(), ags.end());
                     std::sort(ags2.begin(), ags2.end());
@@ -176,48 +137,48 @@ namespace plank::del::printer {
                     if (not ags_intersection.empty()) {
                         if (from < to)
                             os << "\tw" << from << " -> w" << to << " [label=\"" << print_ags(ags_intersection)
-                               << "\" dir=both];" << std::endl;
+                                << "\" dir=both];" << std::endl;
                         else if (from == to)
                             os << "\tw" << from << " -> w" << to << " [label=\"" << print_ags(ags_intersection)
-                               << "\"];"
-                               << std::endl;
+                                << "\"];"
+                                << std::endl;
                     }
 
                     if (not ags_difference.empty())
                         os << "\tw" << from << " -> w" << to << " [label=\"" << print_ags(ags_difference) << "\"];"
-                           << std::endl;
+                            << std::endl;
                 }
             }
 
             os << "\tnode [] val_table [shape=none label=<" << std::endl
-               << "\t\t<TABLE border=\"0\" cellspacing=\"0\" cellborder=\"1\" cellpadding=\"2\">" << std::endl;
+                << "\t\t<TABLE border=\"0\" cellspacing=\"0\" cellborder=\"1\" cellpadding=\"2\">" << std::endl;
 
             os << "\t\t\t<TR>" << std::endl
-               << "\t\t\t\t<TD>World</TD>" << std::endl
-               << "\t\t\t\t<TD>Label</TD>" << std::endl
-               << "\t\t\t</TR>" << std::endl;
+                << "\t\t\t\t<TD>World</TD>" << std::endl
+                << "\t\t\t\t<TD>Label</TD>" << std::endl
+                << "\t\t\t</TR>" << std::endl;
 
             for (del::world_id w = 0; w < s->get_worlds_number(); ++w) {
                 os << "\t\t\t<TR>" << std::endl
-                   << "\t\t\t\t<TD>" << "w" << w << "</TD>" << std::endl;
+                    << "\t\t\t\t<TD>" << "w" << w << "</TD>" << std::endl;
 
                 os << "\t\t\t\t<TD>" << std::endl;
 
                 for (del::atom p = 0; p < s->get_language()->get_atoms_number(); ++p) {
-//                    if (s->get_label(w)[p]) {
+                    //                    if (s->get_label(w)[p]) {
                     if (not s->get_language()->is_fact(p)) {
                         std::string_view color = s->get_label(w)[p] ? "blue" : "red";
                         std::string_view sep = " ";           // p < s->get_language()->get_atoms_number() - 1 ? ", " : "";
 
                         os << "\t\t\t\t\t<font color=\"" << color << "\">" << s->get_language()->get_atom_name(p)
-                           << "</font>"
-                           << sep << std::endl;
+                            << "</font>"
+                            << sep << std::endl;
                     }
-//                    }
+                    //                    }
                 }
 
                 os << "\t\t\t\t</TD>" << std::endl
-                   << "\t\t\t</TR>" << std::endl;
+                    << "\t\t\t</TR>" << std::endl;
             }
 
             os  << "\t\t</TABLE>" << std::endl
@@ -306,7 +267,7 @@ namespace plank::del::printer {
                     std::vector<del::obs_type> ags2 = it->second;
                     auto size = std::max(ags.size(), ags2.size());
                     std::vector<del::obs_type> ags_intersection = std::vector<del::obs_type>(
-                            size), ags_difference = std::vector<del::obs_type>(size);
+                                                   size), ags_difference = std::vector<del::obs_type>(size);
 
                     std::sort(ags.begin(), ags.end());
                     std::sort(ags2.begin(), ags2.end());
@@ -322,15 +283,15 @@ namespace plank::del::printer {
                     if (not ags_intersection.empty()) {
                         if (from < to)
                             os << "\te" << from << " -> e" << to << " [label=\"" << print_ags(ags_intersection)
-                               << "\" dir=both];" << std::endl;
+                                << "\" dir=both];" << std::endl;
                         else if (from == to)
                             os << "\te" << from << " -> e" << to << " [label=\"" << print_ags(ags_intersection)
-                               << "\"];" << std::endl;
+                                << "\"];" << std::endl;
                     }
 
                     if (not ags_difference.empty())
                         os << "\te" << from << " -> e" << to << " [label=\"" << print_ags(ags_difference) << "\"];"
-                           << std::endl;
+                            << std::endl;
                 }
             }
 
@@ -405,6 +366,45 @@ namespace plank::del::printer {
             os  << "\t\t</TABLE>" << std::endl
                 << "\t>];" << std::endl
                 << "}" << std::endl;
+        }
+
+    private:
+        template<class model_type>
+        static void print_model_helper(const model_type &m, const fs::path &path, const std::string &name,
+                                       const std::string &file_ext_flag) {
+            static_assert(
+                    std::is_same_v<model_type, del::state_ptr> or
+                    std::is_same_v<model_type, del::action_ptr>);
+
+            if (not fs::exists(path))
+                fs::create_directories(path);
+
+            const std::string img_ext = file_ext_flag.substr(2);
+
+            fs::path dot_file_path = (path / std::string{"." + name + ".dot"}).lexically_normal();
+            fs::path img_file_path = (path / std::string{name + "." + img_ext}).lexically_normal();
+            std::ofstream dot_file = std::ofstream{dot_file_path};
+
+            graphviz::print_dot(dot_file, m);
+
+            std::string escaped_dot_file_path = dot_file_path.string();
+            std::string escaped_img_file_path = img_file_path.string();
+
+            boost::replace_all(escaped_dot_file_path, " ", "\\ ");
+            boost::replace_all(escaped_dot_file_path, "(", "\\(");
+            boost::replace_all(escaped_dot_file_path, ")", "\\)");
+
+            boost::replace_all(escaped_img_file_path, " ", "\\ ");
+            boost::replace_all(escaped_img_file_path, "(", "\\(");
+            boost::replace_all(escaped_img_file_path, ")", "\\)");
+
+            std::string command = "dot -T" + img_ext + " " + escaped_dot_file_path + " > " + escaped_img_file_path;
+            system(command.c_str());
+
+            command = "rm " + escaped_dot_file_path;
+            system(command.c_str());
+
+            dot_file.close();
         }
     };
 }
