@@ -23,15 +23,18 @@
 #ifndef PLANK_GRAPHVIZ_PRINTER_H
 #define PLANK_GRAPHVIZ_PRINTER_H
 
-#include "../semantics/states/state.h"
-#include "../semantics/actions/action.h"
-#include "formula_printer.h"
-#include <boost/algorithm/string.hpp>
+#include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <chrono>
 #include <string>
+#include <utility>
+#include <vector>
+#include <boost/algorithm/string.hpp>
+#include "formula_printer.h"
+#include "../semantics/actions/action.h"
+#include "../semantics/states/state.h"
 
 namespace fs = std::filesystem;
 
@@ -40,17 +43,17 @@ namespace plank::del::printer {
     public:
         static void print_state(const del::state_ptr &s, const fs::path &path, const std::string &name,
                 const std::string &file_ext_flag) {
-            graphviz::print_model_helper(s, path, name, file_ext_flag);
+            print_model_helper(s, path, name, file_ext_flag);
         }
 
         static void print_action(const del::action_ptr &a, const fs::path &path, const std::string &name,
                                  const std::string &file_ext_flag) {
-            graphviz::print_model_helper(a, path, name, file_ext_flag);
+            print_model_helper(a, path, name, file_ext_flag);
         }
 
         static void print_dot(std::ofstream &os, const del::state_ptr &s) {
             using edges_map = std::map<std::pair<del::world_id, del::world_id>, std::vector<del::agent>>;
-            const std::string font = std::string{"\"Helvetica,Arial,sans-serif\""};
+            const auto font = std::string{"\"Helvetica,Arial,sans-serif\""};
 
             os << "digraph {" << std::endl
                 << "\tfontname=" << font << ";" << std::endl
@@ -69,30 +72,76 @@ namespace plank::del::printer {
 
             os << "}" << std::endl << std::endl;
 
-            // Map: <accessible_worlds_hash> -> <list_of_worlds>
-            try {
-                std::map<unsigned long, std::deque<del::world_id>> ranks;
+            const del::world_id worlds_number = s->get_worlds_number();
+            std::vector<std::vector<del::world_id>> adjacency(worlds_number);
 
-                for (del::world_id w = 0; w < s->get_worlds_number(); ++w) {
-                    boost::dynamic_bitset<> out(s->get_worlds_number());
+            for (del::world_id w = 0; w < worlds_number; ++w)
+                for (del::agent ag = 0; ag < s->get_language()->get_agents_number(); ++ag)
+                    for (const del::world_id v: s->get_agent_possible_worlds(ag, w))
+                        adjacency[w].emplace_back(v);
 
-                    for (del::agent ag = 0; ag < s->get_language()->get_agents_number(); ++ag)
-                        out |= *s->get_agent_possible_worlds(ag, w);
+            std::vector<std::vector<del::world_id>> reverse_adjacency(worlds_number);
+            
+            for (del::world_id w = 0; w < worlds_number; ++w) {
+                auto &neighbors = adjacency[w];
+                std::sort(neighbors.begin(), neighbors.end());
+                neighbors.erase(std::unique(neighbors.begin(), neighbors.end()), neighbors.end());
 
-                    ranks[out.to_ulong()].emplace_back(w);
+                for (const del::world_id v: neighbors)
+                    reverse_adjacency[v].emplace_back(w);
+            }
+
+            std::vector<bool> visited(worlds_number, false);
+            std::vector<del::world_id> finish_order;
+            finish_order.reserve(worlds_number);
+
+            for (del::world_id start = 0; start < worlds_number; ++start) {
+                if (visited[start])
+                    continue;
+
+                std::vector<std::pair<del::world_id, del::world_id>> pending{{start, 0}};
+                visited[start] = true;
+
+                while (not pending.empty()) {
+                    if (auto &[w, next_neighbor] = pending.back();
+                        next_neighbor < adjacency[w].size()) {
+                        if (const del::world_id v = adjacency[w][next_neighbor++];
+                            not visited[v]) {
+                            visited[v] = true;
+                            pending.emplace_back(v, 0);
+                        }
+                    } else {
+                        finish_order.emplace_back(w);
+                        pending.pop_back();
+                    }
                 }
+            }
 
-                for (const auto &[hash, ws]: ranks) {
-                    os << "\t{ rank = same; ";
+            std::fill(visited.begin(), visited.end(), false);
 
-                    for (const del::world_id w_id: ws)
-                        os << "w" << w_id << "; ";
+            for (auto it = finish_order.rbegin(); it != finish_order.rend(); ++it) {
+                if (visited[*it])
+                    continue;
 
-                    os << "}" << std::endl;
+                os << "\t{ rank = same; ";
+                std::vector<del::world_id> pending{*it};
+                visited[*it] = true;
+
+                while (not pending.empty()) {
+                    const del::world_id w = pending.back();
+                    pending.pop_back();
+                    os << "w" << w << "; ";
+
+                    for (const del::world_id v: reverse_adjacency[w])
+                        if (not visited[v]) {
+                            visited[v] = true;
+                            pending.emplace_back(v);
+                        }
                 }
+                os << "}" << std::endl;
+            }
 
-                os << std::endl;
-            } catch (boost::wrapexcept<std::overflow_error> &e) {}
+            os << std::endl;
 
             edges_map edges;
 
@@ -114,13 +163,14 @@ namespace plank::del::printer {
 
             for (auto &[t, ags]: edges) {
                 const del::world_id from = t.first, to = t.second;
-                auto it = edges.find({to, from});
-                if (it == edges.end())
+
+                if (auto it = edges.find({to, from});
+                    it == edges.end())
                     os << "\tw" << from << " -> w" << to << " [label=\"" << print_ags(ags) << "\"];" << std::endl;
                 else {
                     std::vector<del::agent> ags2 = it->second;
                     auto size = std::max(ags.size(), ags2.size());
-                    std::vector<del::agent> ags_intersection = std::vector<del::agent>(
+                    auto ags_intersection = std::vector<del::agent>(
                                                 size), ags_difference = std::vector<del::agent>(size);
 
                     std::sort(ags.begin(), ags.end());
@@ -189,7 +239,7 @@ namespace plank::del::printer {
         static void print_dot(std::ostream &os, const del::action_ptr &a) {
             using edges_map = std::map<std::pair<del::event_id, del::event_id>, std::vector<del::obs_type>>;
 
-            const std::string font = std::string{"\"Helvetica,Arial,sans-serif\""};
+            const auto font = std::string{"\"Helvetica,Arial,sans-serif\""};
 
             os  << "digraph {" << std::endl
                 << "\tfontname=" << font << ";" << std::endl
@@ -211,35 +261,81 @@ namespace plank::del::printer {
 
             os << std::endl << "\t{ node[shape=box3d] ";
 
-            for (const del::world_id ed: a->get_designated_events())
+            for (const del::event_id ed: a->get_designated_events())
                 os << "e" << ed << "; ";
 
             os << "}" << std::endl << std::endl;
 
-            // Map: <accessible_worlds_hash> -> <list_of_worlds>
-            try {
-                std::map<unsigned long, std::deque<del::event_id>> ranks;
+            const del::event_id events_number = a->get_events_number();
+            std::vector<std::vector<del::event_id>> adjacency(events_number);
 
-                for (del::event_id e = 0; e < a->get_events_number(); ++e) {
-                    boost::dynamic_bitset<> out(a->get_events_number());
+            for (del::event_id e = 0; e < events_number; ++e)
+                for (del::agent ag = 0; ag < a->get_language()->get_agents_number(); ++ag)
+                    for (const del::event_id f : a->get_obs_type_possible_events(ag, e))
+                        adjacency[e].emplace_back(f);
 
-                    for (del::obs_type ag = 0; ag < a->get_obs_types_number(); ++ag)
-                        out |= *a->get_obs_type_possible_events(ag, e);
+            std::vector<std::vector<del::event_id>> reverse_adjacency(events_number);
 
-                    ranks[out.to_ulong()].emplace_back(e);
+            for (del::event_id e = 0; e < events_number; ++e) {
+                auto &neighbors = adjacency[e];
+                std::sort(neighbors.begin(), neighbors.end());
+                neighbors.erase(std::unique(neighbors.begin(), neighbors.end()), neighbors.end());
+
+                for (const del::event_id f : neighbors)
+                    reverse_adjacency[f].emplace_back(e);
+            }
+
+            std::vector<bool> visited(events_number, false);
+            std::vector<del::event_id> finish_order;
+            finish_order.reserve(events_number);
+
+            for (del::event_id start = 0; start < events_number; ++start) {
+                if (visited[start])
+                    continue;
+
+                std::vector<std::pair<del::event_id, del::event_id>> pending{{start, 0}};
+                visited[start] = true;
+
+                while (not pending.empty()) {
+                    if (auto &[e, next_neighbor] = pending.back();
+                        next_neighbor < adjacency[e].size()) {
+                        if (const del::event_id f = adjacency[e][next_neighbor++];
+                            not visited[f]) {
+                            visited[f] = true;
+                            pending.emplace_back(f, 0);
+                        }
+                    } else {
+                        finish_order.emplace_back(e);
+                        pending.pop_back();
+                    }
                 }
+            }
 
-                for (const auto &[hash, es]: ranks) {
-                    os << "\t{ rank = same; ";
+            std::fill(visited.begin(), visited.end(), false);
 
-                    for (const del::event_id e_id: es)
-                        os << "e" << e_id << "; ";
+            for (auto it = finish_order.rbegin(); it != finish_order.rend(); ++it) {
+                if (visited[*it])
+                    continue;
 
-                    os << "}" << std::endl;
+                os << "\t{ rank = same; ";
+                std::vector<del::event_id> pending{*it};
+                visited[*it] = true;
+
+                while (not pending.empty()) {
+                    const del::event_id e = pending.back();
+                    pending.pop_back();
+                    os << "e" << e << "; ";
+
+                    for (const del::event_id f: reverse_adjacency[e])
+                        if (not visited[f]) {
+                            visited[f] = true;
+                            pending.emplace_back(f);
+                        }
                 }
+                os << "}" << std::endl;
+            }
 
-                os << std::endl;
-            } catch (boost::wrapexcept<std::overflow_error> &e) {}
+            os << std::endl;
 
             edges_map edges;
 
@@ -383,7 +479,7 @@ namespace plank::del::printer {
 
             fs::path dot_file_path = (path / std::string{"." + name + ".dot"}).lexically_normal();
             fs::path img_file_path = (path / std::string{name + "." + img_ext}).lexically_normal();
-            std::ofstream dot_file = std::ofstream{dot_file_path};
+            auto dot_file = std::ofstream{dot_file_path};
 
             graphviz::print_dot(dot_file, m);
 
